@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nithin M R · Flight Software Engineer</title>
+<meta name="description" content="Nithin M R builds the software between delivery drones and the people who fly them: flight-log analysis, ground control, fleet systems and ArduPilot firmware.">
+<meta name="theme-color" content="#050a12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#050a12;--bg2:#08111d;--ink:#e6f0fb;--mut:#8ea3ba;--dim:#7086a1;
+  --line:rgb(92 170 255/.18);--line2:rgb(92 170 255/.32);
+  --blue:#3ea2ff;--blue-hi:#8ccaff;--amber:#ffb53d;--amber-ink:#ffc565;
+  --panel:linear-gradient(180deg,rgb(16 36 62/.55),rgb(8 18 32/.55));
+  --disp:"B612","Instrument Sans",Arial,system-ui,sans-serif;
+  --sans:"Instrument Sans","Helvetica Neue",Arial,system-ui,sans-serif;
+  --mono:"B612 Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px;-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;color:var(--ink);font:400 17px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1200px 700px at 75% -10%,rgb(40 110 200/.22),transparent 60%),
+    radial-gradient(900px 600px at -10% 40%,rgb(30 80 160/.12),transparent 60%),
+    linear-gradient(rgb(92 170 255/.045) 1px,transparent 1px) 0 0/44px 44px,
+    linear-gradient(90deg,rgb(92 170 255/.045) 1px,transparent 1px) 0 0/44px 44px,
+    var(--bg)}
+h1,h2,h3,p,ul,figure,dl,dd{margin:0}
+h1,h2,h3{text-wrap:balance;font-family:var(--disp);font-weight:700;letter-spacing:-.025em}
+a{color:var(--blue-hi);text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover{color:var(--amber-ink)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:2px}
+.in{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.lbl{font:400 12.5px/1.3 var(--mono);color:var(--blue);letter-spacing:.06em;text-transform:uppercase}
+.num{font-variant-numeric:tabular-nums}
+
+/* panels with HUD corner brackets */
+.panel{position:relative;background:var(--panel);border:1px solid var(--line)}
+.panel::before{content:"";position:absolute;inset:-1px;pointer-events:none;
+  --c:var(--blue);--l:16px;--t:2px;
+  background:
+    linear-gradient(var(--c),var(--c)) top left/var(--l) var(--t),linear-gradient(var(--c),var(--c)) top left/var(--t) var(--l),
+    linear-gradient(var(--c),var(--c)) top right/var(--l) var(--t),linear-gradient(var(--c),var(--c)) top right/var(--t) var(--l),
+    linear-gradient(var(--c),var(--c)) bottom left/var(--l) var(--t),linear-gradient(var(--c),var(--c)) bottom left/var(--t) var(--l),
+    linear-gradient(var(--c),var(--c)) bottom right/var(--l) var(--t),linear-gradient(var(--c),var(--c)) bottom right/var(--t) var(--l);
+  background-repeat:no-repeat}
+.panel.glow{background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgb(62 162 255/.09),transparent 70%),var(--panel)}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:rgb(5 10 18/.9);border-bottom:1px solid var(--line)}
+header .in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.me{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.me:hover{color:var(--ink)}
+.me i{width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 4px rgb(62 162 255/.18)}
+.me b{font:700 17px var(--disp);letter-spacing:-.01em}
+.me span{font:400 12.5px var(--mono);color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
+nav{display:flex;gap:2px;margin-right:-10px}
+nav a{font:400 13px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);text-decoration:none;padding:12px 10px}
+nav a:hover{color:var(--blue-hi)}
+
+/* hero */
+.hero{padding:clamp(28px,5vw,64px) 0 clamp(24px,3vw,40px)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(24px,4vw,56px);align-items:center}
+.name{font:700 clamp(44px,6.6vw,84px)/.98 var(--disp);letter-spacing:-.045em;margin:14px 0 18px;white-space:nowrap}
+.state{font:400 14px var(--mono);color:var(--blue-hi);display:flex;gap:10px 18px;flex-wrap:wrap}
+.state span::before{content:"";display:inline-block;width:6px;height:6px;margin-right:8px;vertical-align:middle;background:var(--amber)}
+.claim{font:700 clamp(22px,2.3vw,29px)/1.25 var(--disp);letter-spacing:-.02em;max-width:24ch;margin-bottom:16px}
+.lede{color:var(--mut);max-width:50ch}
+.lede b{color:var(--ink);font-weight:500}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;font:400 13.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--blue-hi);border:1px solid var(--line2);background:rgb(62 162 255/.06);cursor:pointer}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#03101f;font-weight:700}
+.btn:hover{border-color:var(--amber);color:var(--amber-ink)}
+.btn.p:hover{background:var(--amber);border-color:var(--amber);color:#1b1000}
+
+/* ground station */
+.gcs{overflow:hidden}
+.map{position:relative;height:clamp(280px,40vw,400px)}
+.map canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;left:0;right:0;display:flex;justify-content:space-between;gap:10px;padding:12px 14px;font:400 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);pointer-events:none}
+.hud.t{top:0}.hud.b{bottom:0;align-items:flex-end}
+.hud .live{color:var(--amber-ink)}
+.adi{position:absolute;right:12px;bottom:12px;width:120px;height:120px;border-radius:50%;background:rgb(5 10 18/.72);border:1px solid var(--line2)}
+.adi canvas{width:100%;height:100%;display:block}
+.scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgb(140 200 255/.035) 0 1px,transparent 1px 3px)}
+.tele{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line)}
+.tele div{padding:10px 12px;border-right:1px solid var(--line)}
+.tele div:last-child{border-right:0}
+.tele dt{font:400 11.5px var(--mono);color:var(--dim);letter-spacing:.08em}
+.tele dd{font:700 17px var(--mono);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tele dd.m{color:var(--amber-ink)}
+.cap{font:400 12.5px var(--mono);color:var(--dim);margin-top:10px;letter-spacing:.02em}
+
+/* readouts */
+.reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:clamp(20px,3vw,36px)}
+.reads .panel{padding:18px 20px}
+.reads b{display:block;font:700 clamp(30px,3.6vw,44px)/1.05 var(--mono);letter-spacing:-.04em;color:var(--blue-hi);font-variant-numeric:tabular-nums}
+.reads span{display:block;color:var(--mut);font-size:15px;margin-top:6px}
+
+/* sections */
+section{padding-top:clamp(64px,8vw,112px)}
+.sh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px 48px;align-items:end;margin-bottom:clamp(22px,3vw,34px)}
+.sh h2{font-size:clamp(30px,3.6vw,46px);line-height:1.05;margin-top:8px}
+.sh p{color:var(--mut);max-width:58ch}
+
+/* pitch overlay */
+.track{padding:clamp(16px,2.4vw,26px)}
+.th{display:flex;justify-content:space-between;align-items:baseline;gap:8px 24px;flex-wrap:wrap;margin-bottom:14px}
+.key{display:flex;gap:18px;flex-wrap:wrap;font:400 13px var(--mono);color:var(--mut)}
+.key i{display:inline-block;width:22px;vertical-align:middle;margin-right:7px;border-top:2px solid var(--blue-hi)}
+.key i.d{border-top:2px dashed var(--amber)}
+.ro{font:400 13.5px var(--mono);color:var(--mut);min-height:1.5em}
+.ro b{color:var(--ink);font-weight:700}
+.ro .c{color:var(--amber-ink)}
+.chart{position:relative;height:clamp(240px,36vw,380px)}
+.chart svg{display:block;width:100%;height:100%;overflow:visible;touch-action:pan-y}
+.chart text{font:400 12px var(--mono);fill:var(--mut)}
+.chart .v{fill:var(--ink);font-weight:700}
+.chart .h{font:700 12.5px var(--mono);fill:var(--blue-hi);letter-spacing:.04em}
+.tf{display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;margin-top:12px;font:400 12.5px var(--mono);color:var(--dim)}
+.tf b{color:var(--amber-ink);font-weight:700}
+
+/* flight stack */
+.stack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.layer{appearance:none;border:0;border-right:1px solid var(--line);background:transparent;color:var(--ink);text-align:left;padding:16px 16px 18px;cursor:pointer;font:inherit;position:relative;display:flex;flex-direction:column;gap:6px;min-height:148px}
+.layer:last-child{border-right:0}
+.layer .ix{font:400 12px var(--mono);color:var(--dim);letter-spacing:.08em}
+.layer .nm{font:700 19px/1.15 var(--disp);letter-spacing:-.01em}
+.layer .ds{font-size:14px;color:var(--mut);line-height:1.45}
+.layer::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:transparent;transition:background .2s}
+.layer:hover::after{background:var(--line2)}
+.layer[aria-pressed=true]{background:rgb(62 162 255/.1)}
+.layer[aria-pressed=true]::after{background:var(--amber)}
+.layer[aria-pressed=true] .nm{color:var(--amber-ink)}
+.flow{display:flex;justify-content:space-between;gap:8px;font:400 12px var(--mono);color:var(--dim);margin-top:10px;letter-spacing:.05em;text-transform:uppercase}
+.fs{font:400 13px var(--mono);color:var(--mut);margin:22px 0 14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;min-height:44px}
+.fs button{font:inherit;background:none;border:1px solid var(--line2);color:var(--blue-hi);padding:8px 14px;cursor:pointer;min-height:40px}
+
+/* case studies */
+.cases{display:grid;gap:18px}
+.case{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:22px 44px;padding:clamp(20px,3vw,34px);transition:opacity .3s,transform .3s}
+.dim{opacity:.28}
+.meta{display:flex;flex-direction:column;gap:12px;align-self:start}
+.meta h3{font-size:clamp(23px,2.3vw,29px);line-height:1.12}
+.meta p{color:var(--mut);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:400 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);padding:4px 8px;color:var(--mut)}
+.chip.on{border-color:var(--amber);color:var(--amber-ink)}
+.nums{display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--line)}
+.nums div{display:flex;align-items:baseline;gap:12px}
+.nums b{font:700 25px/1 var(--mono);letter-spacing:-.03em;color:var(--amber-ink);min-width:4.4ch;font-variant-numeric:tabular-nums}
+.nums span{font-size:15px;color:var(--mut)}
+.body{display:grid;gap:20px;max-width:68ch}
+.body h4{margin:0 0 6px;font:400 12.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
+.body ul{padding-left:1.15em;display:grid;gap:8px}
+.body li::marker{color:var(--amber)}
+.body li b{font-weight:600;color:var(--ink)}
+.eq{font:400 14px/1.5 var(--mono);background:rgb(3 8 14/.6);border:1px solid var(--line);border-left:2px solid var(--amber);padding:12px 16px;overflow-x:auto;white-space:nowrap}
+.eq small{display:block;font:400 13px var(--sans);color:var(--mut);white-space:normal;margin-top:4px}
+.pipe{display:flex;flex-wrap:wrap;gap:6px 0;align-items:center;font:400 12.5px var(--mono)}
+.pipe span{padding:6px 10px;border:1px solid var(--line2);background:rgb(62 162 255/.06);white-space:nowrap}
+.pipe i{font-style:normal;color:var(--amber);padding:0 6px}
+
+/* earlier */
+.earlier{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-top:14px}
+.mini{padding:20px;display:flex;flex-direction:column;gap:8px;transition:opacity .3s}
+.mini .k{font:700 30px/1 var(--mono);color:var(--amber-ink);letter-spacing:-.03em}
+.mini .k small{font:400 13px var(--sans);color:var(--mut);margin-left:8px;letter-spacing:0}
+.mini h3{font-size:19px;line-height:1.2}
+.mini p{color:var(--mut);font-size:15.5px}
+.mini .chips{margin-top:auto;padding-top:6px}
+.sub{margin-top:clamp(40px,5vw,64px)}
+
+/* experience */
+.tl{position:relative;padding-left:28px}
+.tl::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:1px;background:linear-gradient(var(--amber),var(--blue) 30%,var(--line))}
+.job{position:relative;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:4px 32px;padding:0 0 26px}
+.job::before{content:"";position:absolute;left:-28px;top:7px;width:11px;height:11px;border:1.5px solid var(--blue);background:var(--bg);transform:rotate(45deg)}
+.job.now::before{background:var(--amber);border-color:var(--amber);box-shadow:0 0 0 5px rgb(255 181 61/.15)}
+.job .when{font:400 14px var(--mono);color:var(--mut);padding-top:3px}
+.job h3{font-size:21px}
+.job p{color:var(--mut);font-size:16px;margin-top:2px}
+
+/* tools */
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.tool{padding:18px 20px}
+.tool h3{font:400 12.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin-bottom:8px}
+.tool p{color:var(--ink);font-size:15.5px;opacity:.88}
+.tool.l h3{color:var(--amber-ink)}
+
+/* education + outside */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.two .panel{padding:clamp(20px,3vw,30px)}
+.two h2{font-size:clamp(24px,2.6vw,32px);margin:8px 0 6px}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ed:last-child{border-bottom:0}
+.ed b{font-weight:600}
+.ed span{color:var(--mut);font-size:15px}
+.ed .y{font:400 13.5px var(--mono);color:var(--mut);text-align:right}
+.out{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.out:last-child{border-bottom:0}
+.out b{font:700 25px/1 var(--mono);letter-spacing:-.03em;color:var(--blue-hi);min-width:6ch}
+.out p{color:var(--mut);font-size:16px}
+
+/* contact */
+.contact{margin:clamp(64px,8vw,112px) 0 0}
+.contact .panel{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px 56px;padding:clamp(28px,5vw,60px);align-items:end;
+  background:radial-gradient(600px 300px at 0% 0%,rgb(62 162 255/.18),transparent 70%),var(--panel)}
+.contact h2{font-size:clamp(34px,4.8vw,60px);line-height:1.02;letter-spacing:-.04em;margin-top:10px}
+.contact p{color:var(--mut);margin-top:16px;max-width:46ch}
+.links{display:grid;border-top:1px solid var(--line2)}
+.links a,.links button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:58px;padding:8px 0;border:0;border-bottom:1px solid var(--line2);background:none;color:var(--ink);font:500 16.5px var(--sans);text-decoration:none;cursor:pointer;text-align:left;width:100%}
+.links span+span{font:400 12.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--blue);white-space:nowrap}
+.links a:hover,.links button:hover{color:var(--amber-ink)}
+.done{min-height:1.4em;margin-top:10px;font:400 13px var(--mono);color:var(--amber-ink)}
+footer .in{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:28px;padding-bottom:36px;font:400 12.5px var(--mono);color:var(--dim);letter-spacing:.04em}
+
+/* motion */
+@media (prefers-reduced-motion:no-preference){
+  .boot .hero .panel::before{animation:lock .9s .25s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes lock{0%{opacity:0;transform:scale(1.06)}60%{opacity:1}100%{opacity:1;transform:none}}
+  .boot .hero .txt>*{animation:up .7s cubic-bezier(.2,.7,.2,1) both}
+  .boot .hero .txt>*:nth-child(2){animation-delay:.05s}
+  .boot .hero .txt>*:nth-child(3){animation-delay:.12s}
+  .boot .hero .txt>*:nth-child(4){animation-delay:.18s}
+  .boot .hero .txt>*:nth-child(5){animation-delay:.24s}
+  @keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .gcs .sweep{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent,rgb(120 200 255/.14) 48%,rgb(160 220 255/.35) 50%,transparent 52%);transform:translateY(-100%);animation:sw 1.6s .35s cubic-bezier(.5,0,.3,1) forwards}
+  @keyframes sw{to{transform:translateY(100%)}}
+  .me i{animation:pulse 2.4s ease-in-out infinite}
+  .job.now::before{animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 7px rgb(62 162 255/0)}}
+}
+
+@media (max-width:960px){
+  .hero .in,.case,.sh,.contact .panel,.two{grid-template-columns:minmax(0,1fr)}
+  .stack{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .layer{border-bottom:1px solid var(--line);min-height:0}
+  .layer:nth-child(2n){border-right:0}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .me span,.flow span:nth-child(2){display:none}
+  nav a{padding:12px 7px;font-size:12px}
+  .tele{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tele div:nth-child(3){border-right:0}
+  .tele div:nth-child(n+4){border-top:1px solid var(--line)}
+  .reads{grid-template-columns:minmax(0,1fr);gap:10px}
+  .reads .panel{display:grid;grid-template-columns:7em minmax(0,1fr);gap:14px;align-items:baseline;padding:14px 16px}
+  .reads b{font-size:24px}
+  .reads span{margin:0}
+  .adi{width:92px;height:92px;right:8px;bottom:8px}
+  .job{grid-template-columns:minmax(0,1fr)}
+  .stack{grid-template-columns:minmax(0,1fr)}
+  .layer{border-right:0}
+}
+</style>
+</head>
+<body class="boot">
+
+<header>
+  <div class="in">
+    <a class="me" href="#top"><i aria-hidden="true"></i><b>Nithin M R</b><span>Flight software</span></a>
+    <nav aria-label="Sections">
+      <a href="#work">Work</a>
+      <a href="#experience">Experience</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="in">
+      <div class="txt">
+        <p class="lbl">Flight software engineer · Airbound · Bengaluru</p>
+        <h1 class="name" id="name" aria-label="Nithin M R">Nithin M R</h1>
+        <p class="claim">I build the software between delivery drones and the people who fly them.</p>
+        <p class="lede">Three years of production code across the whole chain: <b>ArduPilot firmware, MAVLink ground control, real-time fleet backends and flight-log analysis</b>. Trained as a mathematician, so I care whether the numbers are right.</p>
+        <div class="cta">
+          <a class="btn p" href="#work">See the work</a>
+          <a class="btn" href="#contact">Get in touch</a>
+        </div>
+      </div>
+
+      <figure class="panel gcs glow" aria-label="Animated ground control view of a simulated delivery flight">
+        <div class="map">
+          <canvas id="map" aria-hidden="true"></canvas>
+          <div class="scan" aria-hidden="true"></div>
+          <div class="hud t"><span>Sortie TRT-01 · Auto</span><span class="live">● Live 10 Hz</span></div>
+          <div class="hud b"><span id="h-wp">WP 1 / 6</span><span id="h-d" style="margin-right:132px">Dist 0.0 km</span></div>
+          <div class="adi" title="Attitude"><canvas id="adi" aria-hidden="true"></canvas></div>
+          <div class="sweep" aria-hidden="true"></div>
+        </div>
+        <dl class="tele">
+          <div><dt>ALT AGL</dt><dd id="t-alt">120 m</dd></div>
+          <div><dt>GND SPD</dt><dd id="t-gs">72 km/h</dd></div>
+          <div><dt>PITCH</dt><dd id="t-p">−2.1°</dd></div>
+          <div><dt>ROLL</dt><dd id="t-r">+4.0°</dd></div>
+          <div><dt>LINK</dt><dd id="t-l">98%</dd></div>
+          <div><dt>MODE</dt><dd id="t-m" class="m">AUTO</dd></div>
+        </dl>
+      </figure>
+    </div>
+    <div class="in">
+      <p class="cap">Simulated telemetry. A ground station works best as state sync: one fresh snapshot per aircraft at a fixed rate.</p>
+      <div class="reads">
+        <div class="panel"><b data-to="3" data-suf="+ yrs">3+ yrs</b><span>shipping drone software in production</span></div>
+        <div class="panel"><b data-to="5" data-suf=" layers">5 layers</b><span>of the flight stack I've shipped code in, aircraft to operator</span></div>
+        <div class="panel"><b data-to="3" data-suf=" degrees">3 degrees</b><span>B.Sc and M.Sc Mathematics, M.Tech Computer Science</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="tracking">
+    <div class="in">
+      <div class="sh">
+        <div><p class="lbl">Signature measure</p><h2>Did the aircraft fly what it was told?</h2></div>
+        <p>Pitch commanded by the autopilot against pitch actually flown, split by flight mode. A flight-log analysis platform I built computes this tracking error per flight mode.</p>
+      </div>
+      <figure class="panel track glow">
+        <div class="th">
+          <div class="key"><span><i class="d"></i>Commanded</span><span><i></i>Flown</span></div>
+          <div class="ro" id="ro" aria-live="off">RMSE <b>–</b></div>
+        </div>
+        <div class="chart" id="chart">
+          <svg id="svg" role="img" aria-label="Line chart of commanded and flown pitch over a nine-minute simulated flight, with takeoff, transition, cruise, transition and landing phases marked."></svg>
+        </div>
+        <div class="tf"><span>Simulated flight · 9 min · sampled at 2 Hz</span><span id="rmse">Overall RMSE <b>–</b></span></div>
+      </figure>
+    </div>
+  </section>
+
+  <section id="work">
+    <div class="in">
+      <div class="sh">
+        <div><p class="lbl">The flight stack</p><h2>Five layers. I've shipped code in every one.</h2></div>
+        <p>A delivery drone is a chain: firmware on the aircraft, a radio link, a ground station, the cloud, and an operator. Pick a layer to see the work that lives there.</p>
+      </div>
+
+      <div class="panel stack" role="group" aria-label="Filter work by layer" id="stack"></div>
+      <div class="flow" aria-hidden="true"><span>Aircraft ←</span><span>telemetry up · commands down</span><span>→ Operator</span></div>
+      <div class="fs" aria-live="polite"><span id="fl">Showing all work</span><button type="button" id="clear" hidden>Show all</button></div>
+
+      <div class="cases">
+        <article class="panel case glow" data-layers="aircraft cloud operator">
+          <div class="meta">
+            <span class="lbl">Airbound · 2026 to now</span>
+            <h3>Flight-log analysis platform</h3>
+            <p>A web platform that turns raw ArduPilot logs into answers about how well each flight was controlled.</p>
+            <div class="chips" data-c="aircraft cloud operator"></div>
+          </div>
+          <div class="body">
+            <div>
+              <h4>The problem</h4>
+              <p>Every flight writes a large binary log, and engineers were opening them one at a time to answer the same questions: did the autopilot hold the attitude it asked for, did anything go wrong, and what does the fleet look like overall?</p>
+            </div>
+            <div>
+              <h4>What I built</h4>
+              <ul>
+                <li>A decoder that tags every attitude sample with its flight mode and phase, feeding automatic detectors for events such as tracking error, attitude limits, controller saturation and vibration.</li>
+                <li>Fleet-wide ad-hoc SQL over columnar log archives, using DuckDB and Parquet.</li>
+                <li>Guardrails for heavy queries: scope confirmation, read-only validation, chunked background jobs and memory limits.</li>
+                <li>Exact log reconstruction from the archive, shareable links per flight, and CSV and Excel export.</li>
+              </ul>
+            </div>
+            <div class="eq" aria-label="Pitch tracking error formula">RMSE = √( (1/N) · Σ (DesPitch<sub>i</sub> − Pitch<sub>i</sub>)² )<small>Computed per flight mode, then one loop deeper on rate.</small></div>
+          </div>
+        </article>
+
+        <article class="panel case glow" data-layers="link ground cloud operator">
+          <div class="meta">
+            <span class="lbl">Airbound · 2026 to now</span>
+            <h3>Web ground control station</h3>
+            <p>A browser-based ground control station for fixed-wing and VTOL delivery drones running ArduPilot.</p>
+            <div class="chips" data-c="link ground cloud operator"></div>
+          </div>
+          <div class="body">
+            <div>
+              <h4>The job</h4>
+              <p>Turn a lossy, high-rate radio byte stream into a reliable real-time picture for many operators, and send safety-critical commands back with defence in depth.</p>
+            </div>
+            <div class="pipe" aria-label="Telemetry path">
+              <span>Autopilot</span><i>→</i><span>Radio link</span><i>→</i><span>MAVLink 2 parser</span><i>→</i><span>State snapshot</span><i>→</i><span>Realtime server</span><i>→</i><span>Operator UI</span>
+            </div>
+            <div>
+              <h4>Decisions that mattered</h4>
+              <ul>
+                <li><b>State sync, not an event log.</b> The irregular MAVLink stream collapses into one snapshot per drone at a fixed rate: bounded bandwidth, natural backpressure, freshness over completeness.</li>
+                <li><b>A command is done only when the aircraft says so.</b> Safety-critical commands are confirmed end to end, and retries are idempotent, so a flaky link can't make a command land twice.</li>
+                <li><b>It keeps working without the internet.</b> Field operations carry on locally when the connection drops.</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel case glow" data-layers="cloud operator">
+          <div class="meta">
+            <span class="lbl">Airbound · 2026 to now</span>
+            <h3>Fleet management system</h3>
+            <p>Tracks each aircraft through production quality checks, defects, repairs and flights.</p>
+            <div class="chips" data-c="cloud operator"></div>
+          </div>
+          <div class="body">
+            <div>
+              <h4>An engine, not a hard-coded app</h4>
+              <p>The system has no aircraft-specific code. Entity types, fields, forms, workflows and views are data, designed by an admin in a drag-and-drop console. Adding a QC step is a configuration change, not a deploy.</p>
+            </div>
+            <div>
+              <h4>Built for production</h4>
+              <ul>
+                <li>Each quality-check submission saves its values, raises any defect record and advances the workflow in one database transaction, with a full history of every field value.</li>
+                <li>Infrastructure as code, containerised deploys, and automated tests and security scans on every change.</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="sub">
+        <p class="lbl">Earlier · Redwing Labs, drone delivery</p>
+        <div class="earlier" id="earlier"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="experience">
+    <div class="in">
+      <div class="sh">
+        <div><p class="lbl">Flight path</p><h2>From mathematics to the flight line.</h2></div>
+        <p>Intern to SDE 2 at Redwing Labs, then Airbound.</p>
+      </div>
+      <div class="tl" id="jobs"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="in">
+      <div class="sh">
+        <div><p class="lbl">Toolkit</p><h2>Tools by layer.</h2></div>
+        <p>Grouped by where they sit in the flight stack, because that is how I reach for them.</p>
+      </div>
+      <div class="tools" id="tools"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="in two">
+      <div class="panel">
+        <p class="lbl">Education</p>
+        <h2>Mathematics first.</h2>
+        <div class="ed"><b>M.Tech, Computer Science</b><span class="y">2021–23</span><span>Sri Sathya Sai Institute of Higher Learning · CGPA 8.2</span></div>
+        <div class="ed"><b>M.Sc, Mathematics (CS specialisation)</b><span class="y">2019–21</span><span>Sri Sathya Sai Institute of Higher Learning</span></div>
+        <div class="ed"><b>B.Sc (Hons), Mathematics</b><span class="y">2016–19</span><span>Sri Sathya Sai Institute of Higher Learning</span></div>
+      </div>
+      <div class="panel">
+        <p class="lbl">Beyond code</p>
+        <h2>People at scale.</h2>
+        <div class="out"><b>15,000</b><p>Managed cultural events, dramas and orchestras for audiences of up to fifteen thousand.</p></div>
+        <div class="out"><b>50,000</b><p>Volunteered in village service drives that distributed essentials to over fifty thousand families.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <div class="in">
+      <div class="panel">
+        <div>
+          <p class="lbl">Open channel</p>
+          <h2>Building something that flies?</h2>
+          <p>I'm interested in flight software, autonomy and the systems that let many aircraft share the sky safely. Happy to talk about roles, collaborations or a stubborn MAVLink bug.</p>
+        </div>
+        <div>
+          <div class="links">
+            <button type="button" id="copy"><span>nithin.mr.official@gmail.com</span><span>Copy email</span></button>
+            <a href="https://www.linkedin.com/in/mr-nithin" rel="noopener"><span>linkedin.com/in/mr-nithin</span><span>LinkedIn ↗</span></a>
+            <a href="https://github.com/nmr0079" rel="noopener"><span>github.com/nmr0079</span><span>GitHub ↗</span></a>
+          </div>
+          <p class="done" id="done" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="in"><span>Nithin M R · Bengaluru, India</span><span>Telemetry on this page is simulated</span></div>
+</footer>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(pointer: fine)').matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = k => css.getPropertyValue(k).trim();
+  const COL = { blue: C('--blue'), hi: C('--blue-hi'), amber: C('--amber'), mut: C('--mut'), dim: C('--dim') };
+
+  /* ---------- content ---------- */
+  const layerDefs = [
+    ['aircraft', 'L1', 'Aircraft', 'ArduPilot C++ and Lua, Pixhawk, flight behaviours, log data'],
+    ['link', 'L2', 'Link', 'MAVLink 2 framing, link quality, commands that survive a flaky radio'],
+    ['ground', 'L3', 'Ground station', 'Parsing, per-drone state, missions, offline field operations'],
+    ['cloud', 'L4', 'Cloud', 'Real-time backends, fleet data, analytics, AWS infrastructure'],
+    ['operator', 'L5', 'Operator', 'Ground control UI, alerts, QC workflows, partner portals']
+  ];
+  const names = Object.fromEntries(layerDefs.map(l => [l[0], l[2]]));
+  const earlier = [
+    ['link ground operator', 'Mobile ground control station', 'Led the design and build of a custom mobile GCS for remote flight operations, with network-independent remote access.', '60%', 'faster turnaround'],
+    ['link cloud operator', 'Flight monitoring system', 'Architected and deployed MQTT telemetry streams and backend logic for live drone state across the fleet.', '10', 'UAVs tracked at once'],
+    ['aircraft cloud', 'Precision winch delivery', 'Designed the winch system, its backend logic and APIs for accurate payload drops in dense urban areas.', '+40%', 'mission success'],
+    ['aircraft cloud', 'Project Homebound', 'Conceived and built an automated return-flight system for the fleet, as an intern.', '−50%', 'turnaround time'],
+    ['aircraft', 'ArduPilot firmware and Lua', 'Contributed to the C++ ArduPilot codebase on Pixhawk, and wrote Lua scripts in firmware for custom flight behaviours such as dynamic altitude variation.', '', ''],
+    ['aircraft', 'Precision landing on hybrid VTOL', 'Contributed to precision-landing software that improved landing accuracy and mission safety on hybrid VTOL aircraft.', '', '']
+  ];
+  const jobs = [
+    ['2026 to now', 'Airbound', 'Software Engineer, Bengaluru. Flight-log analysis, ground control and fleet systems for delivery drones.', 1],
+    ['May 2025 to 2026', 'Redwing Labs', 'Software Development Engineer 2, Bengaluru.'],
+    ['Jan 2024 to May 2025', 'Redwing Labs', 'Software Development Engineer. Firmware scripting, real-time APIs and the mobile GCS.'],
+    ['Aug 2023 to Jan 2024', 'Redwing Labs', 'Software Engineering Intern. Project Homebound and precision landing.'],
+    ['2016 to 2023', 'Sri Sathya Sai Institute of Higher Learning', 'B.Sc (Hons) Mathematics, then M.Sc Mathematics (CS), then M.Tech Computer Science.']
+  ];
+  const tools = [
+    ['Aircraft and embedded', 'ArduPilot (C++, Lua), MAVLink, Pixhawk Cube, Pix32 v6, ESP32, Raspberry Pi companion computers, RTOS concepts, C, C++'],
+    ['Link and ground', 'MAVLink 2 parsing and signing, pymavlink, DroneKit, UDP and serial transports, Mission Planner, QGroundControl, SITL'],
+    ['Real-time backend', 'TypeScript, Node, NestJS, Socket.IO, WebSocket, MQTT, Python, FastAPI, Flask, REST and OpenAPI'],
+    ['Data', 'DuckDB, Parquet, PostgreSQL, Supabase, MongoDB, SQL, flight-log decoding and fleet analytics'],
+    ['Interfaces', 'React, Next.js, Vite, Tailwind, maps and terrain, high-frequency rendering, form and workflow builders'],
+    ['Infrastructure', 'AWS (ECS Fargate, S3, CloudFront, EC2), Terraform, Docker, GitHub Actions, OIDC deploys, Sentry'],
+    ['Mathematics', 'Linear algebra, optimisation, discrete maths, error metrics and signal analysis for control performance'],
+    ['Learning now', 'State estimation and Kalman filtering, and drone traffic management standards: ASTM F3411 Remote ID and F3548 strategic coordination', 1]
+  ];
+  const chips = list => list.split(' ').map(l => `<span class="chip" data-l="${l}">${esc(names[l])}</span>`).join('');
+
+  $('stack').innerHTML = layerDefs.map(([k, ix, nm, ds]) =>
+    `<button class="layer" type="button" data-layer="${k}" aria-pressed="false"><span class="ix">${ix}</span><span class="nm">${esc(nm)}</span><span class="ds">${esc(ds)}</span></button>`).join('');
+  document.querySelectorAll('.chips[data-c]').forEach(el => { el.innerHTML = chips(el.dataset.c); });
+  $('earlier').innerHTML = earlier.map(([ly, t, d, k, s]) =>
+    `<div class="panel mini glow" data-layers="${ly}">${k ? `<div class="k">${esc(k)}<small>${esc(s)}</small></div>` : ''}<h3>${esc(t)}</h3><p>${esc(d)}</p><div class="chips">${chips(ly)}</div></div>`).join('');
+  $('jobs').innerHTML = jobs.map(([w, o, r, now]) =>
+    `<div class="job${now ? ' now' : ''}"><span class="when">${esc(w)}</span><div><h3>${esc(o)}</h3><p>${esc(r)}</p></div></div>`).join('');
+  $('tools').innerHTML = tools.map(([h, p, l]) =>
+    `<div class="panel tool${l ? ' l' : ''}"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('');
+
+  /* ---------- layer filter ---------- */
+  const layerBtns = document.querySelectorAll('.layer');
+  const items = document.querySelectorAll('[data-layers]');
+  let active = null;
+  const applyFilter = () => {
+    let n = 0;
+    items.forEach(el => {
+      const hit = !active || el.dataset.layers.split(' ').includes(active);
+      el.classList.toggle('dim', !hit);
+      if (hit) n++;
+      el.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', !!active && c.dataset.l === active));
+    });
+    layerBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layer === active)));
+    $('fl').textContent = active ? `${n} projects touch the ${names[active]} layer` : 'Showing all work';
+    $('clear').hidden = !active;
+  };
+  layerBtns.forEach(b => b.addEventListener('click', () => { active = active === b.dataset.layer ? null : b.dataset.layer; applyFilter(); }));
+  $('clear').addEventListener('click', () => { active = null; applyFilter(); });
+
+  /* ---------- copy email ---------- */
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText('nithin.mr.official@gmail.com'); $('done').textContent = 'Email copied.'; }
+    catch (e) { $('done').textContent = 'Copy is blocked here. The address is nithin.mr.official@gmail.com'; }
+  });
+
+  /* ---------- pointer glow on panels ---------- */
+  if (fine) {
+    document.addEventListener('pointermove', e => {
+      const p = e.target.closest && e.target.closest('.glow');
+      if (!p) return;
+      const r = p.getBoundingClientRect();
+      p.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      p.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+  }
+
+  /* ---------- name decode + count-up ---------- */
+  if (!reduce) {
+    const el = $('name'), final = el.textContent, glyphs = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789<>/=#';
+    const t0 = performance.now(), dur = 750;
+    const tick = now => {
+      const k = (now - t0) / dur;
+      el.textContent = [...final].map((ch, i) => ch === ' ' || k > (i + 1) / final.length ? ch : glyphs[(Math.random() * glyphs.length) | 0]).join('');
+      if (k < 1) requestAnimationFrame(tick); else el.textContent = final;
+    };
+    requestAnimationFrame(tick);
+    document.querySelectorAll('[data-to]').forEach(b => {
+      const to = +b.dataset.to, suf = b.dataset.suf || '', s0 = performance.now(), d = 1400;
+      const step = now => {
+        const k = Math.min(1, (now - s0) / d), e = 1 - (1 - k) ** 3;
+        b.textContent = Math.round(to * e).toLocaleString('en-US') + suf;
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  setTimeout(() => document.body.classList.remove('boot'), 1800);
+
+  /* lock-on brackets as panels scroll in (content is visible regardless) */
+  if (!reduce && 'IntersectionObserver' in window) {
+    const lockIo = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('locked'); lockIo.unobserve(e.target); }
+    }), { threshold: 0.2 });
+    const st = document.createElement('style');
+    st.textContent = '.locked::before{animation:lock .8s cubic-bezier(.2,.8,.2,1) both}';
+    document.head.appendChild(st);
+    document.querySelectorAll('section .panel').forEach(p => lockIo.observe(p));
+  }
+
+  /* ---------- ground control map ---------- */
+  const map = $('map'), mc = map.getContext('2d');
+  const adi = $('adi'), ac = adi.getContext('2d');
+  const route = [[0.12,0.74],[0.24,0.50],[0.40,0.36],[0.58,0.26],[0.78,0.32],[0.84,0.52],[0.62,0.66],[0.36,0.78],[0.12,0.74]];
+  const hills = [[0.30,0.32,0.22],[0.70,0.58,0.26],[0.54,0.12,0.14]];
+  let MW = 0, MH = 0, dpr = 1, segs = [], total = 1;
+  const sizeCanvas = (cv, cx) => {
+    const r = cv.getBoundingClientRect();
+    cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return r;
+  };
+  const resizeMap = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const r = sizeCanvas(map, mc); MW = r.width; MH = r.height;
+    sizeCanvas(adi, ac);
+    segs = []; total = 0;
+    for (let i = 0; i < route.length - 1; i++) {
+      const l = Math.hypot((route[i+1][0] - route[i][0]) * MW, (route[i+1][1] - route[i][1]) * MH);
+      segs.push(l); total += l;
+    }
+    total = total || 1;
+  };
+  const at = d => {
+    d = ((d % total) + total) % total;
+    for (let i = 0; i < segs.length; i++) {
+      if (d <= segs[i]) {
+        const t = d / segs[i], a = route[i], b = route[i+1];
+        return { x: (a[0] + (b[0] - a[0]) * t) * MW, y: (a[1] + (b[1] - a[1]) * t) * MH, ang: Math.atan2((b[1] - a[1]) * MH, (b[0] - a[0]) * MW), seg: i };
+      }
+      d -= segs[i];
+    }
+    return { x: route[0][0] * MW, y: route[0][1] * MH, ang: 0, seg: 0 };
+  };
+  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+  const drawMap = (dist, now) => {
+    const x = mc, W = MW, H = MH;
+    x.clearRect(0, 0, W, H);
+    x.lineWidth = 1;
+    x.strokeStyle = rgba(COL.blue, 0.08);
+    for (let gx = 0; gx < W; gx += 40) { x.beginPath(); x.moveTo(gx + .5, 0); x.lineTo(gx + .5, H); x.stroke(); }
+    for (let gy = 0; gy < H; gy += 40) { x.beginPath(); x.moveTo(0, gy + .5); x.lineTo(W, gy + .5); x.stroke(); }
+    hills.forEach(([hx, hy, hr], k) => {
+      for (let ring = 1; ring <= 7; ring++) {
+        const base = hr * ring / 7 * Math.min(W, H) * 1.5;
+        x.strokeStyle = rgba(COL.blue, 0.05 + ring * 0.012);
+        x.beginPath();
+        for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.08) {
+          const wob = 1 + 0.12 * Math.sin(3 * a + k + ring * 0.4) + 0.06 * Math.sin(5 * a - ring);
+          const px = hx * W + Math.cos(a) * base * wob * 1.35, py = hy * H + Math.sin(a) * base * wob * 0.85;
+          a === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
+        }
+        x.stroke();
+      }
+    });
+    // home: range rings + radar sweep
+    const hx = route[0][0] * W, hy = route[0][1] * H, R = Math.max(W, H) * 0.95;
+    x.strokeStyle = rgba(COL.blue, 0.16);
+    [0.25, 0.5, 0.75].forEach(f => { x.beginPath(); x.arc(hx, hy, R * f, 0, Math.PI * 2); x.stroke(); });
+    if (!reduce) {
+      const sa = (now / 4200) % 1 * Math.PI * 2;
+      for (let i = 0; i < 18; i++) {
+        x.fillStyle = rgba(COL.blue, 0.07 * (1 - i / 18));
+        x.beginPath(); x.moveTo(hx, hy); x.arc(hx, hy, R, sa - (i + 1) * 0.03, sa - i * 0.03); x.closePath(); x.fill();
+      }
+      x.strokeStyle = rgba(COL.hi, 0.45);
+      x.beginPath(); x.moveTo(hx, hy); x.lineTo(hx + Math.cos(sa) * R, hy + Math.sin(sa) * R); x.stroke();
+    }
+    // geofence
+    x.setLineDash([6, 6]); x.strokeStyle = rgba(COL.amber, 0.55); x.lineWidth = 1.2;
+    x.strokeRect(W * 0.05, H * 0.15, W * 0.88, H * 0.74);
+    x.setLineDash([]);
+    x.font = '400 10.5px "B612 Mono", monospace';
+    x.fillStyle = rgba(COL.amber, 0.75); x.fillText('GEOFENCE', W * 0.05 + 6, H * 0.15 - 6);
+    // planned route
+    x.strokeStyle = rgba(COL.hi, 0.55); x.lineWidth = 1.3; x.setLineDash([2, 5]);
+    x.beginPath(); route.forEach((p, i) => i ? x.lineTo(p[0] * W, p[1] * H) : x.moveTo(p[0] * W, p[1] * H)); x.stroke();
+    x.setLineDash([]);
+    const ac0 = at(dist);
+    route.slice(1, -1).forEach((p, i) => {
+      const px = p[0] * W, py = p[1] * H, done = ac0.seg > i;
+      x.fillStyle = done ? rgba(COL.blue, 0.9) : '#050a12'; x.strokeStyle = COL.hi; x.lineWidth = 1.3;
+      x.beginPath(); x.arc(px, py, 4.5, 0, Math.PI * 2); x.fill(); x.stroke();
+      if (!reduce && ac0.seg === i) {
+        const k = (now / 1100) % 1;
+        x.strokeStyle = rgba(COL.hi, 0.6 * (1 - k));
+        x.beginPath(); x.arc(px, py, 5 + k * 16, 0, Math.PI * 2); x.stroke();
+      }
+      x.fillStyle = COL.mut; x.fillText('WP' + (i + 1), px + 8, py - 8);
+    });
+    x.strokeStyle = COL.hi; x.lineWidth = 1.3; x.strokeRect(hx - 6, hy - 6, 12, 12);
+    x.fillStyle = COL.mut; x.fillText('HOME', hx + 11, hy + 4);
+    // trail
+    for (let k = 0; k < 48; k++) {
+      const p = at(dist - 280 * k / 48);
+      x.fillStyle = rgba(COL.hi, 0.7 * (1 - k / 48));
+      x.beginPath(); x.arc(p.x, p.y, 2 - k / 40, 0, Math.PI * 2); x.fill();
+    }
+    // aircraft
+    x.save(); x.translate(ac0.x, ac0.y); x.rotate(ac0.ang);
+    x.shadowColor = COL.amber; x.shadowBlur = 12;
+    x.fillStyle = COL.amber;
+    x.beginPath(); x.moveTo(12, 0); x.lineTo(-8, -10); x.lineTo(-3, 0); x.lineTo(-8, 10); x.closePath(); x.fill();
+    x.restore();
+    x.strokeStyle = rgba(COL.amber, 0.45); x.lineWidth = 1;
+    const br = 20, bl = 6;
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx2, sy2]) => {
+      x.beginPath();
+      x.moveTo(ac0.x + sx2 * br, ac0.y + sy2 * (br - bl)); x.lineTo(ac0.x + sx2 * br, ac0.y + sy2 * br); x.lineTo(ac0.x + sx2 * (br - bl), ac0.y + sy2 * br);
+      x.stroke();
+    });
+    return ac0;
+  };
+
+  const drawAdi = (pitch, roll) => {
+    const r0 = adi.getBoundingClientRect(), S = r0.width, x = ac, c = S / 2, R = c - 4, ppd = R / 22;
+    if (!S) return;
+    x.clearRect(0, 0, S, S);
+    x.save(); x.beginPath(); x.arc(c, c, R, 0, Math.PI * 2); x.clip();
+    x.translate(c, c); x.rotate(-roll * Math.PI / 180); x.translate(0, pitch * ppd);
+    x.fillStyle = rgba(COL.blue, 0.28); x.fillRect(-S, -S * 2, S * 2, S * 2);
+    x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(-S, 0, S * 2, S * 2);
+    x.strokeStyle = COL.hi; x.lineWidth = 1.5;
+    x.beginPath(); x.moveTo(-S, 0); x.lineTo(S, 0); x.stroke();
+    x.lineWidth = 1; x.font = '400 8px "B612 Mono", monospace'; x.fillStyle = COL.hi; x.textAlign = 'left';
+    for (let d = -20; d <= 20; d += 5) {
+      if (!d) continue;
+      const y = -d * ppd, w = d % 10 ? R * 0.18 : R * 0.36;
+      x.beginPath(); x.moveTo(-w, y); x.lineTo(w, y); x.stroke();
+      if (!(d % 10)) x.fillText(Math.abs(d), w + 3, y + 3);
+    }
+    x.restore();
+    // roll scale
+    x.save(); x.translate(c, c); x.strokeStyle = COL.mut; x.lineWidth = 1;
+    [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60].forEach(a => {
+      const t = (a - 90) * Math.PI / 180, l = a % 30 ? 4 : 7;
+      x.beginPath(); x.moveTo(Math.cos(t) * R, Math.sin(t) * R); x.lineTo(Math.cos(t) * (R - l), Math.sin(t) * (R - l)); x.stroke();
+    });
+    x.rotate(-roll * Math.PI / 180);
+    x.fillStyle = COL.hi; x.beginPath(); x.moveTo(0, -R + 8); x.lineTo(-4, -R + 15); x.lineTo(4, -R + 15); x.closePath(); x.fill();
+    x.restore();
+    // fixed aircraft symbol
+    x.strokeStyle = COL.amber; x.lineWidth = 2.5; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(c - R * 0.55, c); x.lineTo(c - R * 0.2, c); x.lineTo(c - R * 0.1, c + R * 0.1); x.stroke();
+    x.beginPath(); x.moveTo(c + R * 0.55, c); x.lineTo(c + R * 0.2, c); x.lineTo(c + R * 0.1, c + R * 0.1); x.stroke();
+    x.fillStyle = COL.amber; x.beginPath(); x.arc(c, c, 2.5, 0, Math.PI * 2); x.fill();
+  };
+
+  const tel = { alt: $('t-alt'), gs: $('t-gs'), p: $('t-p'), r: $('t-r'), l: $('t-l'), m: $('t-m'), wp: $('h-wp'), d: $('h-d') };
+  const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '°';
+  const attitude = t => ({
+    pitch: -1.5 + 1.8 * Math.sin(t * 1.1) + 0.5 * Math.sin(t * 3.1),
+    roll: 14 * Math.sin(t * 0.32) + 3 * Math.sin(t * 1.7)
+  });
+  let dist = 0, flown = 0, last = performance.now(), lastTel = 0, mapOn = true;
+  const telemetry = (p, now) => {
+    const t = now / 1000, a = attitude(t);
+    tel.alt.textContent = (120 + 6 * Math.sin(t * 0.6) + 2 * Math.sin(t * 1.7)).toFixed(0) + ' m';
+    tel.gs.textContent = (72 + 4 * Math.sin(t * 0.45)).toFixed(0) + ' km/h';
+    tel.p.textContent = sgn(a.pitch);
+    tel.r.textContent = sgn(a.roll);
+    tel.l.textContent = Math.min(99, Math.round(97 + 2 * Math.sin(t * 0.3))) + '%';
+    const rtl = p.seg >= route.length - 2;
+    tel.m.textContent = rtl ? 'RTL' : 'AUTO';
+    tel.wp.textContent = rtl ? 'Returning home' : `WP ${Math.min(p.seg + 1, 6)} / 6`;
+    tel.d.textContent = 'Dist ' + (flown / 1000).toFixed(1) + ' km';
+  };
+  const mapFrame = now => {
+    const dt = Math.min(now - last, 64); last = now;
+    if (mapOn) {
+      const nd = (dist + total / 24000 * dt) % total;
+      flown = nd < dist ? 0 : flown + dt * 0.25;
+      dist = nd;
+      const p = drawMap(dist, now);
+      const a = attitude(now / 1000);
+      drawAdi(a.pitch, a.roll);
+      if (now - lastTel >= 100) { telemetry(p, now); lastTel = now; }
+    }
+    requestAnimationFrame(mapFrame);
+  };
+  const staticMap = () => { const p = drawMap(total * 0.38, 0); drawAdi(-2, 8); flown = 6400; telemetry(p, 4000); };
+  resizeMap();
+  const mapRo = new ResizeObserver(() => { resizeMap(); if (reduce) staticMap(); });
+  mapRo.observe(map);
+  if (reduce) staticMap();
+  else {
+    if ('IntersectionObserver' in window) {
+      const mapIo = new IntersectionObserver(es => { mapOn = es[0].isIntersecting; last = performance.now(); });
+      mapIo.observe(map);
+    }
+    requestAnimationFrame(mapFrame);
+  }
+
+  /* ---------- pitch tracking overlay ---------- */
+  let seed = 7;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd());
+  const modes = [
+    { n: 'Takeoff', a: 0, b: 45 }, { n: 'Transition', a: 45, b: 85 }, { n: 'Cruise', a: 85, b: 445 },
+    { n: 'Transition', a: 445, b: 485 }, { n: 'Landing', a: 485, b: 540 }
+  ];
+  const T = 540, dt = 0.5;
+  const target = t => {
+    if (t < 45) return 0.6 * Math.sin(t / 6);
+    if (t < 85) return -7 * Math.sin(Math.PI * (t - 45) / 40);
+    if (t < 445) return t < 150 ? 2 : t < 205 ? 6 : t < 300 ? 2.5 : t < 345 ? -4.5 : t < 395 ? 1.5 : 3;
+    if (t < 485) return 8 * Math.sin(Math.PI * (t - 445) / 40);
+    return 0.5 * Math.sin(t / 5);
+  };
+  const data = [];
+  let des = 0, act = 0, noise = 0;
+  for (let t = 0; t <= T; t += dt) {
+    des += (target(t) - des) * dt / 2.5;
+    act += (des - act) * dt / 0.9;
+    const m = modes.find(o => t >= o.a && t < o.b) || modes[4];
+    const trans = m.n === 'Transition', vtol = m.n === 'Takeoff' || m.n === 'Landing';
+    noise = noise * 0.8 + gauss() * (trans ? 0.32 : vtol ? 0.22 : 0.1);
+    const wob = trans ? 1.3 * Math.sin(2 * Math.PI * 0.45 * t) * Math.sin(Math.PI * (t - m.a) / (m.b - m.a)) : 0;
+    data.push({ t, d: des, a: act + noise + wob, m });
+  }
+  const rmseOf = arr => Math.sqrt(arr.reduce((s, p) => s + (p.d - p.a) ** 2, 0) / arr.length);
+  modes.forEach(m => { m.r = rmseOf(data.filter(p => p.m === m)); });
+  const overall = rmseOf(data);
+  $('rmse').innerHTML = `Overall RMSE <b>${overall.toFixed(2)}°</b>`;
+  const defaultRo = `RMSE <b>${overall.toFixed(2)}°</b> · worst in transition, <b>${Math.max(...modes.map(m => m.r)).toFixed(2)}°</b>`;
+  $('ro').innerHTML = defaultRo;
+
+  const svg = $('svg'), box = $('chart');
+  const yMin = -10, yMax = 10;
+  let W = 0, H = 0, L = 36, Tp = 30, B = 24, seen = reduce, animated = false, hovering = false, sweepT = 0, chartOn = false;
+  const sx = t => L + (t / T) * (W - L);
+  const sy = v => Tp + (1 - (v - yMin) / (yMax - yMin)) * (H - Tp - B);
+  const mm = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+  const drawChart = () => {
+    W = svg.clientWidth; H = svg.clientHeight;
+    if (!W || !H) return;
+    L = W < 500 ? 30 : 38;
+    let s = '';
+    modes.forEach((m, i) => {
+      const x0 = sx(m.a), w = sx(m.b) - x0;
+      if (i % 2) s += `<rect x="${x0}" y="0" width="${w}" height="${H - B}" fill="${COL.blue}" fill-opacity=".07"/>`;
+      if (i) s += `<line x1="${x0}" x2="${x0}" y1="0" y2="${H - B}" stroke="${COL.blue}" stroke-opacity=".3" stroke-dasharray="2 4"/>`;
+      const need = m.n.length * 8 + 60;
+      if (w > need) s += `<text class="h" x="${x0 + 10}" y="18">${m.n.toUpperCase()} <tspan class="v" dx="4">${m.r.toFixed(2)}°</tspan></text>`;
+      else if (w > 44) s += `<text class="v" x="${x0 + w / 2}" y="18" text-anchor="middle">${m.r.toFixed(1)}°</text>`;
+    });
+    [-10, -5, 0, 5, 10].forEach(v => {
+      const y = sy(v);
+      s += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="${COL.blue}" stroke-opacity="${v === 0 ? .55 : .12}"/>`;
+      s += `<text x="${L - 8}" y="${y + 4}" text-anchor="end">${v > 0 ? '+' : ''}${v}°</text>`;
+    });
+    const step = W < 500 ? 180 : 60;
+    for (let t = 0; t <= T; t += step) s += `<text x="${sx(t)}" y="${H - 4}" text-anchor="${t === 0 ? 'start' : t >= T ? 'end' : 'middle'}">${mm(t)}</text>`;
+    const pts = k => data.map((p, i) => `${i ? 'L' : 'M'}${sx(p.t).toFixed(1)} ${sy(p[k]).toFixed(1)}`).join('');
+    const err = 'M' + data.map(p => `${sx(p.t).toFixed(1)} ${sy(p.a).toFixed(1)}`).join('L') + 'L' + data.slice().reverse().map(p => `${sx(p.t).toFixed(1)} ${sy(p.d).toFixed(1)}`).join('L') + 'Z';
+    s += `<path d="${err}" fill="${COL.hi}" fill-opacity=".16"/>`;
+    s += `<path id="pd" d="${pts('d')}" fill="none" stroke="${COL.amber}" stroke-width="1.8" stroke-dasharray="6 4"/>`;
+    s += `<path id="pa" d="${pts('a')}" fill="none" stroke="${COL.hi}" stroke-width="1.8" stroke-linejoin="round"/>`;
+    s += `<g id="cur" opacity="0"><line id="cl" y1="0" y2="${H - B}" stroke="${COL.hi}" stroke-opacity=".7"/><circle id="cd" r="4" fill="${COL.amber}"/><circle id="ca" r="7" fill="none" stroke="${COL.hi}" stroke-width="1.5"/><circle id="ca2" r="2.5" fill="${COL.hi}"/></g>`;
+    s += `<rect x="${L}" y="0" width="${W - L}" height="${H}" fill="transparent"/>`;
+    svg.innerHTML = s;
+    if (!seen) svg.querySelector('#pa').style.opacity = 0;
+    else if (!animated && !reduce) drawIn();
+  };
+  const drawIn = () => {
+    const pa = svg.querySelector('#pa');
+    if (!pa || animated) return;
+    animated = true;
+    const len = pa.getTotalLength();
+    pa.style.opacity = 1; pa.style.strokeDasharray = len; pa.style.strokeDashoffset = len;
+    pa.getBoundingClientRect();
+    pa.style.transition = 'stroke-dashoffset 2.4s cubic-bezier(.4,.1,.2,1)';
+    pa.style.strokeDashoffset = 0;
+    pa.addEventListener('transitionend', () => { pa.style.strokeDasharray = ''; pa.style.strokeDashoffset = ''; pa.style.transition = ''; }, { once: true });
+  };
+  const place = p => {
+    const cur = svg.querySelector('#cur');
+    if (!cur) return;
+    const px = sx(p.t);
+    const set = (id, a, v) => svg.querySelector(id).setAttribute(a, v);
+    set('#cl', 'x1', px); set('#cl', 'x2', px);
+    set('#cd', 'cx', px); set('#cd', 'cy', sy(p.d));
+    set('#ca', 'cx', px); set('#ca', 'cy', sy(p.a));
+    set('#ca2', 'cx', px); set('#ca2', 'cy', sy(p.a));
+    cur.setAttribute('opacity', 1);
+    $('ro').innerHTML = `<b>${esc(p.m.n.toUpperCase())}</b> T+${mm(p.t)} · <span class="c">cmd ${sgn(p.d)}</span> · flown <b>${sgn(p.a)}</b> · err ${Math.abs(p.d - p.a).toFixed(2)}°`;
+  };
+  const pointAtX = clientX => {
+    const r = svg.getBoundingClientRect();
+    const x = Math.max(L, Math.min(W, clientX - r.left));
+    const t = (x - L) / (W - L) * T;
+    return data[Math.max(0, Math.min(data.length - 1, Math.round(t / dt)))];
+  };
+  svg.addEventListener('pointermove', e => { hovering = true; place(pointAtX(e.clientX)); });
+  svg.addEventListener('pointerdown', e => { hovering = true; place(pointAtX(e.clientX)); });
+  svg.addEventListener('pointerleave', () => {
+    hovering = false;
+    if (reduce) { const c = svg.querySelector('#cur'); if (c) c.setAttribute('opacity', 0); $('ro').innerHTML = defaultRo; }
+  });
+
+  const chartRo = new ResizeObserver(drawChart);
+  chartRo.observe(box);
+  if (!reduce && 'IntersectionObserver' in window) {
+    const chartIo = new IntersectionObserver(es => {
+      chartOn = es[0].isIntersecting;
+      if (chartOn && !seen) { seen = true; drawIn(); }
+    }, { threshold: 0.3 });
+    chartIo.observe(box);
+    let lastS = performance.now();
+    const sweep = now => {
+      const d = now - lastS; lastS = now;
+      if (chartOn && animated && !hovering) {
+        sweepT = (sweepT + d / 16000 * T) % T;
+        place(data[Math.round(sweepT / dt)]);
+      }
+      requestAnimationFrame(sweep);
+    };
+    requestAnimationFrame(sweep);
+  } else {
+    seen = true;
+  }
+}
+</script>
+</body>
+</html>
